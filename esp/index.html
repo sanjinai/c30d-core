@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>C30D 遥控</title>
+<style>
+body{font-family:-apple-system,sans-serif;margin:0;padding:16px;background:#111;color:#eee;text-align:center;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.pad{display:grid;grid-template-columns:repeat(3,90px);grid-template-rows:repeat(3,90px);gap:10px;justify-content:center;margin:20px auto}
+button{font-size:34px;border:0;border-radius:16px;background:#2a2a2a;color:#eee;-webkit-touch-callout:none}
+button.on{background:#2e7d32}
+#stop{background:#b71c1c;font-size:20px}
+input{width:80%}
+#tel{font:12px monospace;color:#9e9e9e;min-height:3em;word-break:break-all}
+#st{font-size:14px;margin:8px}
+</style></head><body>
+<h3>C30D 遥控</h3>
+<div id="st">按住方向键行驶，松手即停</div>
+<div class="pad">
+<div></div><button data-l="1" data-r="1">▲</button><div></div>
+<button data-l="-1" data-r="1">⟲</button><button id="stop">停</button><button data-l="1" data-r="-1">⟳</button>
+<div></div><button data-l="-1" data-r="-1">▼</button><div></div>
+</div>
+<div>速度 <b id="sv">30</b> <span id="cm"></span></div>
+<input id="sp" type="range" min="10" max="80" value="30">
+<div id="tel"></div>
+<script>
+let ws=null,timer=null,dir=null,fails=0;
+const sp=document.getElementById('sp'),sv=document.getElementById('sv'),st=document.getElementById('st'),cm=document.getElementById('cm'),tel=document.getElementById('tel');
+function upd(){sv.textContent=sp.value;cm.textContent='≈'+(sp.value*0.19).toFixed(0)+' cm/s'}
+sp.oninput=upd;upd();
+function connect(){
+ ws=new WebSocket('ws://'+location.host+'/ws');
+ ws.onopen=()=>{st.textContent='已连接，按住方向键行驶，松手即停';st.style.color='#8bc34a'};
+ ws.onmessage=e=>{if(e.data.startsWith('t '))tel.textContent=e.data.slice(2)};
+ ws.onclose=()=>{st.textContent='连接断开，正在重连…';st.style.color='#ff7043';stopAll(false);setTimeout(connect,700)};
+ ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+connect();
+function send(){if(!dir||!ws||ws.readyState!==1)return;const s=+sp.value;ws.send('v '+dir[0]*s+' '+dir[1]*s)}
+function start(b){stopAll(false);dir=[+b.dataset.l,+b.dataset.r];b.classList.add('on');send();timer=setInterval(send,100)}
+function stopAll(tell=true){if(timer)clearInterval(timer);timer=null;dir=null;
+ document.querySelectorAll('button.on').forEach(x=>x.classList.remove('on'));
+ if(tell&&ws&&ws.readyState===1)ws.send('s')}
+document.querySelectorAll('button[data-l]').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);start(b)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>stopAll()));
+ b.addEventListener('contextmenu',e=>e.preventDefault());});
+document.getElementById('stop').addEventListener('pointerdown',e=>{e.preventDefault();stopAll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});
+window.addEventListener('blur',()=>stopAll());
+</script></body></html>
