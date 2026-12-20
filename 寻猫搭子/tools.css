@@ -1,0 +1,60 @@
+[hidden]{display:none!important}
+#pages{gap:6px;flex-wrap:wrap;margin:18px 0}
+#realDrive{display:flex;align-items:center;gap:7px;color:var(--green);text-decoration:none;padding:9px 12px;font-weight:600;border-radius:9px}
+#realDrive:hover{background:#25352a}
+#pages button{border:1px solid transparent;color:#bdc8c7;font-weight:550;background:none;display:flex;align-items:center;gap:8px;padding:9px 15px}
+#pages button.active{color:var(--green);background:#25352a;border-color:#3d5442}
+#pages svg,.toolHead svg{width:19px;height:19px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none}
+#searchMenu{display:flex;align-items:center;gap:8px}
+#searchMenu .tabs button{padding:4px 14px}
+#searchMenu .tabs button.active{background:var(--green);color:#152214}
+#net{font-size:12px}
+body:not([data-page=search]) #searchMenu,body:not([data-page=search]) #searchSide,body:not([data-page=search]) #match,body:not([data-page=search]) #finding,body:not([data-page=search]) #source,body:not([data-page=search]) #quickTalk{display:none!important}
+body:not([data-page=talk]) #dialogue,body:not([data-page=assistant]) #modelSide,body:not([data-page=assistant]) #photoTools,body:not([data-page=assistant]) #replyCard,body:not([data-page=assistant]) #still{display:none!important}
+body[data-page=assistant] .hasPhoto #screen,body[data-page=assistant] .hasPhoto footer{display:none}
+body:not([data-page=search]) .layout{grid-template-columns:minmax(0,1fr) clamp(342px,32vw,420px)}
+#still{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#080d10}
+#photoTools,#quickTalk{padding:13px 16px;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border)}
+#photoTools button,#photoTools label{font-size:13px;padding:7px 10px}
+#quickTalk .primary{margin-left:auto}
+#replyCard{border-top:1px solid var(--border);background:#172521;padding:16px 20px}
+#resultText,#caption{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
+#resultText{max-height:245px;overflow:auto;margin:8px 0}
+#modelSide article,#dialogue article{padding:18px}
+.toolHead{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-weight:600;font-size:16px}
+.toolHead svg,.aiVoice,.tagline{color:var(--green)}
+.toolHead small{margin-left:auto;font-weight:400;font-size:12px}
+textarea,select{display:block;color:inherit;background:#0f1416;border:1px solid #374144;border-radius:10px;padding:10px 12px;width:100%;font:inherit;resize:vertical}
+select{width:auto;padding:6px 9px;font-size:13px}
+textarea:focus,select:focus{outline:1px solid var(--green)}
+.modelActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modelActions button{padding:8px 12px}
+.prompts{display:flex;gap:7px;margin:9px 0;flex-wrap:wrap}
+.prompts button{padding:4px 10px;font-size:12px;background:#222b2e;color:#cfdddc}
+#sayAuto{display:flex;background:none;align-items:center;gap:6px;padding:0;border:0;font-size:13px;color:#cdd8d7}
+#autoSpeak{width:15px;margin:0}
+#generated audio{display:block;width:100%;height:36px;margin:10px 0}
+#generated a{color:var(--green);font-size:13px}
+#talkStart{padding:17px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:9px;border-top:1px solid var(--border)}
+body:not([data-page=talk]) #talkStart{display:none}
+#talkStart button{font-weight:600;padding:10px 18px}
+#talkStart .active,#cancelSpeech{background:#492c27;color:#ffc5b0;border-color:#77463c}
+#voiceState{font-size:14px}
+#micLight{width:10px;height:10px;border-radius:50%;background:#829191;flex-shrink:0}
+#micLight.running{background:var(--green);box-shadow:0 0 0 4px #b9f59015}
+#talkStart[data-phase="speaking"] #micLight,#talkStart[data-phase="preparing"] #micLight{background:#ffcd83}
+#talkStart:not([data-phase="listening"]) #voiceState{color:#ffcd83}
+#micFlag{color:var(--green);font-size:14px}
+#micFlag.paused{color:#ffcd83}
+#voiceNote:empty{display:none}
+#dialogue .hero{background:linear-gradient(135deg,#22352f,#172422);border-color:#385249}
+#dialogue .hero h2{font-size:22px;color:var(--green);margin:0 0 8px}
+#dialogue p{margin:9px 0;color:#c3cfce}
+#caption{font-size:18px;min-height:68px;background:#101617;padding:12px;border-radius:10px;color:#edf3f1}
+#caption:empty:before{content:"回答时，字幕会显示在这里。";color:#82918f;font-size:14px}
+#listening{margin-top:12px;border-top:1px solid var(--border);padding-top:13px}
+#micLevel{width:100%;accent-color:var(--green);height:10px;margin-top:10px}
+#dialogue .row{flex-wrap:wrap}
+@media(max-width:930px){body:not([data-page=search]) .layout{grid-template-columns:1fr}#pages{margin:12px 0 18px;gap:4px}#pages button{padding:7px 9px}#talkStart{padding:12px}#talkStart button{padding:8px 12px}#dialogue{display:grid;gap:12px;grid-template-columns:1fr 1fr}#modelSide{display:grid;grid-template-columns:1fr 1fr;align-items:start}}
+@media(max-width:650px){#dialogue,#modelSide{display:flex}#pages button{font-size:13px;gap:4px;padding:7px}#pages svg{width:15px}#searchMenu{width:100%;justify-content:end}#talkStart .push{margin:0}#talkStart #voiceState{width:85%}.toolHead{margin-bottom:10px}#quickTalk small{display:none}}
+body[data-page=assistant] .hasPhoto #still{display:block!important}body[data-page=assistant] footer{display:none}

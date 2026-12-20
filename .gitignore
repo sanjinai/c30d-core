@@ -1,4 +1,5 @@
 **/config.py
+**/hotspot.py
 .env*
 *.key
 *.pem
@@ -20,3 +21,15 @@ backups/
 __pycache__/
 *.py[cod]
 .DS_Store
+*.log
+.ros*/
+tmp/
+node_modules/
+*.webp
+*.wav
+*.mov
+*.safetensors
+*.pt
+*.gguf
+*.npz
+*.npy

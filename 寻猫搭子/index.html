@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寻迹 · 松果 CAM 实时工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101416;color:#edf3f1;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;--green:#b9f590;--border:#30383a;--muted:#9ca9ad}main,header{max-width:1320px;margin:auto;padding:0 4%}header,.row,nav,footer{display:flex;align-items:center;gap:12px}header{height:80px;border-bottom:1px solid var(--border)}header b{font-size:22px;letter-spacing:2px}header svg{width:34px;color:var(--green)}small,.sub{color:var(--muted);font-size:13px}header span{padding-left:16px;border-left:1px solid #40494b}.push{margin-left:auto}#state{color:#ffcd83;font-size:13px}#state.on,.val{color:var(--green)}#state:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:8px}h1{font-size:24px;margin:0;letter-spacing:1px}nav{margin:24px 0 20px}button,label{font:inherit;color:inherit;background:#292f32;cursor:pointer;border:1px solid #384043;padding:8px 15px;border-radius:9px;transition:.15s}button:hover,label:hover{filter:brightness(1.18)}button:disabled{opacity:.42;cursor:default}.tabs{display:flex;padding:4px;background:#1d2326;border-radius:12px}.tabs button{border:0;background:none;color:#adbbbf;padding:6px 22px}.tabs .active,.primary{background:var(--green);color:#152214;font-weight:600}.layout{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:20px}section,article{border:1px solid var(--border);border-radius:16px;background:#191e21;overflow:hidden}section{align-self:start}.screen{position:relative;background:#070a0b;display:grid;place-items:center;aspect-ratio:4/3}.screen canvas{width:100%;display:block}.screen:fullscreen{width:100vw;height:100vh}.screen:fullscreen canvas{object-fit:contain;height:100vh}.tag,#clock{position:absolute;top:15px;padding:5px 11px;background:#080c0fc9;border-radius:6px;font:12px/1.6 ui-monospace,monospace}.tag{left:16px}#clock{right:16px}#notice{position:absolute;text-align:center;max-width:85%;background:#11181bed;border:1px solid #313e41;border-radius:14px;padding:18px 24px}#notice b{display:block;margin-bottom:5px}footer{padding:14px 16px;flex-wrap:wrap}aside{display:flex;flex-direction:column;gap:14px}article{padding:18px 20px}h2{font-size:16px;margin:0 0 14px}.num{font:500 42px/1.2 ui-monospace,monospace;color:var(--green)}.meter{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:14px;padding-top:15px;border-top:1px solid var(--border)}.meter b{display:block;font:16px/1.8 ui-monospace,monospace}input{accent-color:var(--green);width:100%;margin:10px 0}#ref{width:100%;max-height:220px;object-fit:contain;background:#101416;border-radius:8px;margin-bottom:8px}.note{margin:10px 0 0;color:var(--muted);font-size:12px}#log{font-size:13px;max-height:160px;overflow:auto}#log div{padding:6px 0;border-bottom:1px solid var(--border)}#log time{font:12px monospace;margin-right:14px;color:var(--muted)}.foot{margin:18px 0 30px;color:var(--muted);font-size:12px}.text{background:none;border:0;color:var(--muted);padding:0;font-size:13px}@media(max-width:840px){.layout{grid-template-columns:1fr}header{height:65px}header span,nav small{display:none}h1{font-size:20px}.tabs button{padding:6px 14px}footer{gap:7px;padding:12px}button{padding:7px 10px}}
+
+#match{margin:0;padding:14px 17px;border-block:1px solid #354246;background:#192a28}
+#match[data-state=possible]{background:#203a29}#match[data-state=possible] #answer{color:var(--green)}
+#match[data-state=uncertain] #answer,#match[data-state=error] #answer{color:#ffd787}
+#answer{font-size:21px}#why{color:#d2dfdb;font-size:13px}
+#sim{font:600 23px ui-monospace,monospace;display:block}
+#busy{color:#93caae;font-size:12px}#refstate{color:var(--green);font-size:12px}
+#reference{border-color:#405149}#ref{max-height:160px}#review{padding:10px;background:#11181a;border-radius:9px;color:#dbdfd8}
+#match[hidden],article[hidden],#simlabel[hidden]{display:none}
+@media(max-width:840px){.screen{max-height:56vh;margin:auto}.screen canvas{object-fit:contain;max-height:56vh}#match{padding:10px 14px}#answer{font-size:18px}footer{flex-wrap:wrap}}
+
+#voice{padding:14px 16px;border-top:1px solid var(--border);background:#151b1e}
+#voiceBtn.active{background:#4a2826;color:#ffd4c2;border-color:#8c5246}
+#voiceState{color:#b9f590;font-size:13px}
+#voice .row{flex-wrap:wrap;gap:9px}
+#voice button{padding:7px 12px}#caption:not(:empty){margin:8px 0;color:#dae3e4}
+#finding{position:absolute;bottom:10px;left:12px;background:#071015dc;border-radius:7px;font-weight:600;color:#e4f2ee;max-width:calc(100% - 24px);padding:5px 11px}
+#finding[hidden]{display:none}#screen{width:100%}
+@media(max-width:840px){#screen{max-height:none}#screen canvas{max-height:none}#voice .push{margin-left:0}header{height:58px}nav{margin:14px 0 18px}}
+</style><link rel="stylesheet" href="/tools.css"><link rel="stylesheet" href="/simulate.css"><body data-page="search">
+<header><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 12V7Q3 3 7 3H12M24 3H29Q33 3 33 7V12M33 24V29Q33 33 29 33H24M12 33H7Q3 33 3 29V24"/><circle cx="18" cy="18" r="8"/><circle cx="18" cy="18" r="2" fill="currentColor"/></svg><b>寻迹</b><span class="sub">松果 CAM 工作台</span><div class="push" id="state">正在连接</div></header>
+<main><nav id="pages" aria-label="工作台页面">
+<button data-view="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>实时搜寻</button>
+<a href="/drive" id="realDrive"><svg viewBox="0 0 24 24"><path d="M6 6h12q2 0 3 5l1 6q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 3-5Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2.9-2h.1"/></svg>实车遥控</a>
+<button data-view="simulate">离线模拟</button>
+<button data-view="assistant"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="m4 18 6-5 4 3 4-6 4 5"/></svg>看图与播报</button>
+<button data-view="talk"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></svg>实时对话</button>
+<div class="push" id="searchMenu"><small>YOLO11n</small><div class="tabs"><button id="person">人员</button><button id="cat">猫咪</button></div></div></nav>
+<div id="net" class="sub" style="margin:-8px 0 16px">正在检查 USB 和网络</div><div class="layout"><section id="preview"><img id="still" style="display:none" alt="本次视觉提问图片"><div class="screen" id="screen"><canvas width="640" height="480" id="view"></canvas><div id="finding" hidden></div><div class="tag" id="tag">CAM 01</div><div id="clock">--:--:--</div><div id="notice"><b>正在连接松果 CAM</b><small>首次加载模型需要几秒钟</small></div></div>
+<div id="talkStart"><i id="micLight"></i><b id="voiceState" role="status">未开启</b><button class="primary push" id="voiceBtn">开始对话</button></div>
+<div id="photoTools" class="row"><small id="photoFrom">松果 CAM</small><button id="freeze">定格画面</button><label for="imageFile">上传图片</label><input id="imageFile" type="file" hidden accept="image/*"><button id="useRef">猫咪参考照</button><button class="push" id="backLive" hidden>返回实时</button></div>
+<div id="replyCard"><div class="row"><b>画面解读</b><small id="resultMeta" class="push">等待提问</small></div><div id="resultText" role="status"></div><button class="primary" id="readReply" hidden>用松果 CAM 朗读回答</button></div>
+<div id="match" role="status"><div class="row"><small>是不是这只猫？</small><span id="busy" class="push">MeowID · 本地</span></div><div class="row"><div><strong id="answer">等待参考照</strong><div id="why"></div></div><div class="push" style="text-align:right;min-width:76px"><small id="simlabel" hidden>猫脸相似度</small><b id="sim"></b></div></div></div>
+<footer><button class="primary" id="pause">暂停预览</button><button id="save" disabled>保存截图</button><button id="source">用 Mac 相机预览</button><button id="full" class="push">⛶　全屏</button></footer>
+<div class="row" id="quickTalk"><b>实时音视频</b><small>轮流说话，每次回答最多 20 字</small><button class="primary" data-view="talk">进入实时对话</button></div></section>
+<aside id="dialogue">
+<article class="hero"><div class="toolHead">实时看与聊<small>MiniCPM-o 4.5</small></div>
+<h2>把镜头对准你想聊的东西</h2><p>点「开始对话」，看到「正在听」就可以提问。每次回答最多 20 字，播完自动恢复聆听。</p>
+<p>试着问「你看到了什么？」再问「和刚才相比，哪里变了？」</p>
+<div class="note">开启后，松果 CAM 的声音和画面会发送到已绑定的 MAP。切到后台、暂停预览或离开本页会结束对话。</div></article>
+<article><div class="toolHead">对话字幕<small id="replyLength">0 / 20 字</small></div><div id="caption" role="status"></div>
+<div id="listening" hidden><div class="row"><b id="micFlag">连接中</b><small class="push">已发送 <b id="liveCount">0</b> 组音视频</small></div>
+<progress id="micLevel" aria-label="麦克风音量" max="100" value="0"></progress>
+<div class="note" id="voiceNote" role="status"></div></div>
+<p class="note">整理回答和播报时暂停聆听。这段时间说的话不会被当成下一句。</p>
+</article></aside>
+<aside id="modelSide">
+<article><div class="toolHead">视觉理解<small>MiniCPM-V</small></div>
+<textarea id="question" rows="3" maxlength="480" aria-label="向画面提问">这张图里有什么？请说说主要物体和它们的位置。</textarea>
+<div class="prompts"><button data-preset="scene">描述画面</button><button data-preset="cat">帮我找猫</button><button data-preset="read">读出文字</button></div>
+<div class="modelActions"><button id="ask" class="primary">理解画面</button><label class="push" id="sayAuto"><input id="autoSpeak" type="checkbox">自动朗读回答</label></div>
+<p class="note">点击后将当前单帧或选中的图片和问题发送给 MAP。猫咪身份请以实时搜寻中的本地比对为参考。</p></article>
+<article><div class="toolHead">语音合成<small>VoxCPM 2</small></div>
+<textarea id="scriptText" rows="3" maxlength="180" aria-label="播报文稿" placeholder="输入想让松果 CAM 说的话">你好，我是寻猫搭子。</textarea>
+<div class="modelActions"><button class="primary" id="speak">合成并播报</button><button id="renderAudio">仅合成</button><button id="cancelSpeech" hidden>停止</button></div>
+<p id="ttsState" class="note" role="status">最多 180 个字，文稿通过 MAP 合成。按 Esc 停止。</p>
+<div id="generated" hidden><audio id="player" controls preload="metadata"></audio><div class="row"><button class="text" id="againAudio">松果 CAM 重播</button><a id="download" class="push" download="寻迹播报.wav">下载 WAV</a></div></div>
+</article></aside>
+<aside id="searchSide"><article id="reference"><div class="row"><h2 style="margin:0">要找的小猫</h2><span class="push" id="refstate"></span></div>
+<p id="origin" class="note" style="margin:4px 0 10px"></p><img id="ref" hidden alt="目标猫咪参考照">
+<div class="row"><label class="primary" for="file">上传小猫照片</label><input hidden type="file" id="file" accept="image/*"><button class="text push" id="clear">移除</button></div>
+<p class="note" id="review" hidden></p><p class="note">相似度不是身份概率。猫脸连续比对，结果需人工确认。</p></article><article><div class="row"><b id="kind">画面中的人</b><small class="push" id="engine">当前帧</small></div><div class="row"><span id="count" class="num">—</span><small id="score">等待画面</small></div>
+<div class="row"><small>检测阈值</small><span id="pct" class="push val">45%</span></div><input id="threshold" type="range" min="25" max="90" value="45" aria-label="检测阈值">
+<div class="meter"><div><small>画面尺寸</small><b id="dim">—</b></div><div><small>显示帧率</small><b id="fps">—</b></div><div><small>模型耗时</small><b id="ms">—</b></div><div><small>平均亮度</small><b id="light">—</b></div></div></article>
+
+<article><div class="row"><b>本次记录</b><button class="text push" id="reset">清空</button></div><div id="log"><p class="note">出现目标时记录时间和数量</p></div></article>
+</aside></div>
+<div id="simulator">
+ <section id="simTrack">
+  <div class="row"><h2>模拟轨迹</h2><small class="push">场地</small><select id="simArea" aria-label="选择模拟场地"><option value="10,3">10 × 3 米</option><option value="6,4">6 × 4 米</option><option value="12,6">12 × 6 米</option></select></div>
+  <div id="simMap">
+   <svg id="simSvg" role="img" aria-label="模拟小车的位置、朝向与已行驶路线">
+    <defs>
+     <pattern id="simGrid" patternUnits="userSpaceOnUse" width="100" height="100">
+      <path d="M0 50H100M50 0V100" stroke="#1c3031" fill="none"/>
+      <path d="M0 100V0H100" fill="none" stroke="#38504d" stroke-width="2"/>
+     </pattern>
+    </defs>
+    <rect id="simField" width="1000" height="300" stroke="#698783" stroke-width="2" fill="url(#simGrid)" rx="6"/>
+    <path id="simTrail" stroke="#68d4d2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+    <circle id="simOrigin" r="7" stroke="#68d4d2" stroke-width="3" fill="#132322"/>
+    <g id="simCar">
+     <path d="M25 -13L54 -23V23L25 13Z" fill="#b9f590" opacity=".16"/>
+     <g fill="#789994"><rect x="-21" y="-21" width="16" height="8" rx="3"/><rect x="5" y="-21" width="16" height="8" rx="3"/><rect x="-21" y="13" width="16" height="8" rx="3"/><rect x="5" y="13" width="16" height="8" rx="3"/></g>
+     <rect x="-24" y="-15" width="48" height="30" rx="7" fill="#b9f590"/>
+     <path d="M-5 -9L11 0L-5 9Z" fill="#142719"/>
+     <path d="M21 -11v6m0 10v6" stroke="white" stroke-width="4"/>
+    </g>
+   </svg>
+  </div>
+  <div class="row simLegend"><span>起点</span><span>已行驶</span><span>车头</span><small class="push">每大格 1 米</small></div>
+  <div id="simMetrics">
+   <div><small>行驶距离</small><b id="simDist"></b></div>
+   <div><small>车头朝向</small><b id="simAngle"></b></div>
+   <div><small>当前速度</small><b id="simVelocity"></b></div>
+  </div>
+ </section>
+ <article id="simConsole">
+  <div class="row"><h2>C30D 模拟控制</h2><b class="push" id="simState" role="status">已停车</b></div>
+  <p>只控制屏幕里的小车，不向实车发送指令。</p>
+  <div id="simPad">
+   <button data-move="up">↑ 前进</button><button data-move="left">↶ 左转</button>
+   <button id="simStop">停车</button>
+   <button data-move="right">右转 ↷</button><button data-move="down">↓ 后退</button>
+  </div>
+  <div class="row"><label for="simSpeed">模拟车速</label><output class="push" id="simRate" for="simSpeed"></output></div>
+  <input type="range" id="simSpeed" min="0.1" max="1.2" value="0.6" step="0.1">
+  <button id="simReset">回到起点</button>
+  <p>按住方向键或 WASD 操作，松开即停。空格键停车，左右键原地转向。</p>
+ </article>
+</div>
+<div class="foot">松果 CAM 配置　·　OS04D10　·　MaixPy 4.12.6　·　SSH 本机预览　·　无录音或自动录像。暂停约 3 秒后释放摄像头。</div></main>
+<script>
+const $=id=>document.getElementById(id), c=$('view'),ctx=c.getContext('2d'), thumb=document.createElement('canvas');
+thumb.width=64;thumb.height=48;const tc=thumb.getContext('2d',{willReadFrequently:true});
+const video=document.createElement('video');video.muted=true;video.playsInline=true;
+let local=false;
+function stopVideo(){video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null}
+let detectSelected=false,mode='cat',playing=true,seq=0,frames=0,begin=0,previous=0,lastEvent=0,refURL;
+const now=()=>new Date().toTimeString().slice(0,8);
+function message(title,hint){
+ $('notice').hidden=false;$('notice').innerHTML='<b>'+title+'</b><small>'+hint+'</small>';
+ $('state').textContent=title;$('state').className='';$('tag').textContent='CAM 01';
+ for(let id of ['count','ms','fps','dim','light']) $(id).textContent='—';
+ $('score').textContent='无实时数据';$('save').disabled=true;frames=begin=0;
+ ctx.clearRect(0,0,c.width,c.height);lastMatch=null;recent=[];if(token)report("offline");
+}
+function show(img,[w,h,ms,boxes,enc]){
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}$('screen').style.aspectRatio=w+' / '+h;
+ ctx.drawImage(img,0,0,w,h);tc.drawImage(img,0,0,64,48);
+ let pix=tc.getImageData(0,0,64,48).data,l=0;
+ for(let i=0;i<pix.length;i+=4)l+=.2126*pix[i]+.7152*pix[i+1]+.0722*pix[i+2];
+ $('light').textContent=Math.round(l/3072/2.55)+'%';
+ voiceScreen(img);const searching=document.body.dataset.page==="search";if(searching)findCat(img,w,h,boxes);
+ const targets=(searching?boxes:[]).filter(o=>o[0]===mode && o[1]*100>=$('threshold').value), name=mode==='cat'?'猫咪':'人员';
+ for(let [,p,x,y,a,b] of targets){
+ ctx.strokeStyle=ctx.fillStyle='#b9f590';ctx.lineWidth=2;ctx.strokeRect(x,y,a,b);
+ const top=Math.max(0,y-23),left=Math.min(x,w-92);
+ ctx.fillRect(left,top,92,23);ctx.fillStyle='#102013';ctx.font='bold 14px sans-serif';ctx.fillText(name+' '+Math.round(p*100)+'%',left+6,top+16);
+ }
+ $('count').textContent=local?'—':targets.length;$('score').textContent=local?'仅预览，无板端检测':targets.length?'最高置信度 '+Math.round(Math.max(...targets.map(o=>o[1]))*100)+'%':'当前帧未检出';
+ if(targets.length && previous!==targets.length && Date.now()-lastEvent>2000){
+ const row=document.createElement('div');row.innerHTML='<time>'+now()+'</time>'+name+' × '+targets.length;
+ const log=$('log');log.querySelector('p')?.remove();log.prepend(row);if(log.children.length>40)log.lastChild.remove();lastEvent=Date.now();
+ }
+ if(searching)catBox(w,h,boxes);
+ previous=targets.length;$('dim').textContent=w+' × '+h;$('ms').textContent=local?'—':ms+' ms';
+ const t=performance.now();if(!begin)begin=t;else frames++;
+ if(t-begin>=1200){$('fps').textContent=(frames*1000/(t-begin)).toFixed(1)+' FPS';frames=0;begin=t}
+ $('ms').title=local?'':('JPEG 编码 '+(enc??'—')+' ms');
+ $('clock').textContent=now();$('save').disabled=false;$('notice').hidden=true;$('state').className='on';$('state').textContent='实时连接';$('tag').textContent=local?'● MAC  /  仅预览':'● LIVE  /  01';
+}
+let linkState='正在检查连接';
+async function checkLink(){
+ if(document.body.dataset.page==='simulate'||location.pathname==='/simulate')return;
+ try{
+ const info=await (await fetch('/status')).json();
+ linkState=info.state;
+ $('net').textContent=info.line+'　 /　'+(local?'Mac 本机预览':$('state').classList.contains('on')?'实时流 · '+info.via+' · 连续传输':info.state)
+ }catch{$('net').textContent='本机服务未启动，请双击「启动寻猫.command」'}
+}
+checkLink();setInterval(checkLink,2500);
+async function loop(id){
+ if(local){
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960},aspectRatio:{ideal:4/3}},audio:false});
+ if(seq!==id){stream.getTracks().forEach(t=>t.stop());return}
+ video.srcObject=stream;await video.play();
+ const step=()=>{if(seq!==id)return;show(video,[video.videoWidth,video.videoHeight,0,[]]);video.requestVideoFrameCallback(step)};
+ if(seq===id)step();
+ }catch(e){if(seq===id){stopVideo();message('无法使用 Mac 相机','请检查浏览器相机权限，或切回松果 CAM')}}
+ return;
+ }
+
+ let lastFrame=0;
+ while(playing&&seq===id&&!document.hidden){
+ try{
+ const r=await fetch('/frame',{headers:{'X-Preview':'1','X-Detect':detectSelected&&document.body.dataset.page==='search'?'1':'0','X-After':String(lastFrame)},signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error(r.status);
+ lastFrame=Number(r.headers.get('X-Frame'))||0;
+ const img=await createImageBitmap(await r.blob());
+ if(seq===id&&playing&&!document.hidden)show(img,JSON.parse(r.headers.get('X-Result')));
+ img.close();
+ }catch(e){
+ if(seq!==id)return;
+ message('等待相机传图',location.protocol==='file:'?'请双击「启动寻猫.command」打开工作台':linkState);
+ await new Promise(r=>setTimeout(r,1800));
+ }
+ }
+}
+$('source').onclick=()=>{local=!local;playing=true;$('pause').textContent='暂停预览';$('source').textContent=local?'切回松果 CAM':'用 Mac 相机预览';$('engine').textContent=local?'Mac 预览':'当前帧';$('threshold').disabled=local;$('screen').style.aspectRatio='4 / 3';resume()};
+window.addEventListener('pagehide',()=>{seq++;stopVideo()});
+function resume(){
+ if(voiceOn)voiceOff();seq++;stopVideo();
+ if(document.body.dataset.page==='simulate'){
+  message('本地模拟','不连接实车');$('state').className='on';return;
+ }
+ if(playing&&!document.hidden){message('正在连接','等待相机返回画面');loop(seq)}
+ else message('预览已暂停','停止采集，之前的画面已清除')
+}
+document.onvisibilitychange=resume;
+$('pause').onclick=()=>{playing=!playing;$('pause').textContent=playing?'暂停预览':'继续预览';resume()};
+$('threshold').oninput=e=>$('pct').textContent=e.target.value+'%';
+$('reset').onclick=()=>$('log').replaceChildren();
+$('save').onclick=()=>{let a=document.createElement('a');a.download='寻迹-'+Date.now()+'.jpg';a.href=c.toDataURL('image/jpeg',.94);a.click()};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen();
+const catAPI='http://127.0.0.1:18770/';
+async function service(path,data=null,boxes=[]){
+ const headers={'X-Search':'1'};
+ if(boxes.length)headers['X-Boxes']=JSON.stringify(boxes);
+ const r=await fetch(catAPI+path,{method:'POST',body:data,headers,signal:AbortSignal.timeout(12000)});
+ const val=await r.json();if(!r.ok||val.error)throw Error(val.error||'暂时无法比对');return val;
+}
+const states={
+ waiting:['等你上传小猫照片','选一张正面单猫照，上传后自动寻找。'],
+ init:['正在读取参考照','正在提取猫脸特征…'],
+ pending:['正在比对','MeowID 正在检查最新一帧。'],
+ none:['没检测到猫','请让猫脸靠近镜头，减少反光和遮挡。'],
+ uncertain:['证据不足','换个角度看看正脸，暂时不能确认。'],
+ possible:['疑似匹配','请核对耳朵、眼周花纹及身体特征。'],
+ different:['特征差异较大','当前画面与参考照不太像，建议再拍一张。'],
+ offline:['等待实时画面','已保留参考照，恢复画面后自动寻找。'],
+ error:['暂时无法比对','请检查本机 MeowID 服务。']
+};
+let token='',lastCheck=0,checking=false,matchVersion=0,latestSeen=0;
+let recent=[],lastMatch=null,uploading=false;
+const sample=document.createElement('canvas');
+const asBlob=canvas=>new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+function report(state,detail,score){
+ $('match').dataset.state=state;
+ $('finding').hidden=mode!=='cat'||!token||state==='offline'||state==='error';
+ $('finding').textContent=states[state][0]+(score==null?'':'  ·  '+score.toFixed(3));
+ $('answer').textContent=states[state][0];
+ $('why').textContent=detail||states[state][1];
+ $('sim').textContent=score==null?'':score.toFixed(3);
+ $('simlabel').hidden=score==null;
+}
+function resetCat(){
+ ++matchVersion;recent=[];lastMatch=null;lastCheck=0;uploading=false;
+ if(token)service('forget/'+token).catch(()=>{});
+ token='';if(refURL)URL.revokeObjectURL(refURL);refURL=null;
+ $('ref').hidden=true;$('ref').removeAttribute('src');$('file').value='';$('origin').textContent='本机比对 · 照片不上传云端';
+ $('review').hidden=true;$('refstate').textContent='';report('waiting');
+}
+function setMode(k){
+ detectSelected=true;mode=k;previous=lastEvent=0;for(let v of ['cat','person'])$(v).classList.toggle('active',v===k);
+ $('kind').textContent=k==='person'?'画面中的人':'画面中的猫';
+ $('finding').hidden=true;$('match').hidden=$('reference').hidden=k!=='cat';lastMatch=null;recent=[];
+ if(k==='cat'&&token)report('pending');
+}
+async function enroll(file,fromClip=false){
+ resetCat();setMode('cat');const id=matchVersion;uploading=true;
+ $('ref').src=refURL=URL.createObjectURL(file);$('ref').hidden=false;
+ $('origin').textContent=fromClip?'取自你录屏右侧的参考照 · 可更换':'你的参考照 · 仅本机使用';
+ report('init');
+ try{
+ const im=await createImageBitmap(file);
+ const s=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(im.width,im.height));
+ s.width=Math.round(im.width*scale);s.height=Math.round(im.height*scale);
+ s.getContext('2d').drawImage(im,0,0,s.width,s.height);im.close();
+ const value=await service('ref',await asBlob(s));
+ if(id!==matchVersion){service('forget/'+value.key).catch(()=>{});return}
+ token=value.key;$('refstate').textContent='猫脸已录入';
+ report(playing&&$('notice').hidden?'pending':'offline');
+ }catch(e){if(id===matchVersion){$('refstate').textContent='未录入';report('error',e.message)}}
+ finally{if(id===matchVersion)uploading=false}
+}
+function findCat(img,w,h,boxes){
+ latestSeen=performance.now();
+ if(mode!=='cat'||!token||checking||latestSeen-lastCheck<550)return;
+ const id=matchVersion,key=token,run=seq;
+ checking=true;lastCheck=latestSeen;$('busy').textContent='正在比对';
+ sample.width=w;sample.height=h;sample.getContext('2d').drawImage(img,0,0,w,h);
+ asBlob(sample).then(blob=>service('check/'+key,blob,boxes.filter(b=>b[0]==='cat'))).then(r=>{
+ if(id!==matchVersion||run!==seq||mode!=='cat'||!playing||!$('notice').hidden)return;
+ if(performance.now()-lastCheck>2400){report('pending');lastMatch=null;return}
+ lastMatch={...r,at:performance.now()};
+ let state=r.state,why='';
+ recent.push(state);recent=recent.slice(-3);
+ if(state==='possible'&&recent.filter(s=>s==='possible').length<2){state='uncertain';why='这一帧比较像，正在等下一帧复核。'}
+ else if(r.route==='body')why='只看到身体，无法确认。请对准猫脸。';
+ else if(state==='uncertain'&&r.score>=.45)why='有相似特征，请靠近拍清猫脸再确认。';
+ if(r.count>1)why='多只猫中最相似的一只。'+(why||states[state][1]);
+ report(state,why,r.score);
+ $('simlabel').textContent=r.route==='body'?'身体相似度':'猫脸相似度';
+ }).catch(e=>{if(id===matchVersion&&run===seq)report('error',e.message)})
+ .finally(()=>{checking=false;$('busy').textContent='自动比对'});
+}
+function catBox(w,h,boxes){
+ if(!token||mode!=='cat'||!lastMatch?.rect||performance.now()-lastMatch.at>1100)return;
+ const [x,y,r,b]=lastMatch.rect;
+ if(!boxes.some(o=>o[0]==='cat'&&o[1]*100>=$('threshold').value)){
+ $('count').textContent=lastMatch.count;$('score').textContent=lastMatch.route==='face'?'MeowID 检出猫脸':'发现猫咪轮廓';
+ }
+ ctx.strokeStyle=ctx.fillStyle=$('match').dataset.state==='possible'?'#b9f590':'#ffd787';
+ ctx.lineWidth=2;ctx.strokeRect(x,y,r-x,b-y);
+ const left=Math.max(0,Math.min(x,w-106)),top=Math.max(0,y-22);
+ ctx.fillRect(left,top,106,22);ctx.fillStyle='#141916';ctx.font='bold 13px sans-serif';
+ ctx.fillText((lastMatch.route==='face'?'猫脸 ':'身体 ')+lastMatch.score.toFixed(3),left+6,top+16);
+}
+$('file').onchange=e=>{const f=e.target.files[0];if(f)enroll(f)};
+$('clear').onclick=resetCat;
+for(const k of ['cat','person'])$(k).onclick=()=>setMode(k);
+setMode('cat');detectSelected=false;report('waiting');
+async function loadExample(){
+ const id=matchVersion;
+ try{
+ const obj=await service('example');
+ if(obj.photo&&id===matchVersion&&!token&&mode==='cat'){
+ const bytes=Uint8Array.from(atob(obj.photo),c=>c.charCodeAt(0));
+ await enroll(new Blob([bytes],{type:'image/png'}),true);
+ if(id+1!==matchVersion)return;
+ $('review').textContent='录屏复核 · '+obj.scores.length+' 帧检出猫脸，余弦相似度 '+Math.min(...obj.scores).toFixed(3)+'–'+Math.max(...obj.scores).toFixed(3)+'。有相似特征，仍需确认。';
+ $('review').hidden=false;
+ }
+ }catch{if(!token&&!uploading)report('error','本地模型尚未就绪，请重新启动工作台。')}
+}
+let exampleStarted=false;
+function prepareExample(){
+ if(!exampleStarted){exampleStarted=true;loadExample()}
+}
+</script>
+<script src="/voice.js"></script><script src="/simulate.js"></script><script src="/tools.js"></script>
+</body></html>
